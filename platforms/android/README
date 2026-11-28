@@ -1,101 +1,50 @@
-BUILDING GEMRB FOR ANDROID
---------------------------
+GEMRB ДЛЯ ANDROID (arm64) — ICEWIND DALE 2 ВНУТРИ APK
+=====================================================
 
-Tools you will need to build GemRB for Android:
+СТАТУС: НЕИГРАБЕЛЬНО
+--------------------
 
-- android-sdk API-level 10 or greater
-- android-ndk (newer is generally better, tested against r8d)
-- ant
-- java
-- mercurial for building SDL2
-- git for building various other dependencies
+Игра запускается, создаёт отряд и загружает первую локацию, но играть нельзя:
 
---------------------------------------
-Building the apk on a Unix-like System
---------------------------------------
+- касания срабатывают через раз;
+- с SDL-рендерером opengles2 земля локаций (TIS) рисуется чёрной — работает только
+  SDLRenderDriver=software;
+- изменения мода IWD2EE, завязанные на IEex (Lua-хуки iwd2.exe), GemRB не исполняет
+  (ieex_lua, ieex_luatrigger и т.п.);
+- озвучка в диалогах не загружалась (OpenAL AL_INVALID_VALUE) — исправление размера
+  буфера на устройстве не проверено;
+- разрешение 1024x768 с полосами по бокам.
 
-Running the following commands from the directory this README resides in will
-build an Android 2.2 and later compatible .apk.
+Проверено на POCO Pad (Snapdragon 7s Gen 2, Android 16). Журнал работ — memory.md в корне.
 
-First, use the provided script to prepare the build environment:
+Что работает: распаковка игры при первом запуске, Python 3.14, загрузка данных, ролики,
+русские тексты, главное меню, создание отряда, автосохранение.
 
-  bash prep_env.sh $GEMRB_GIT_PATH
+СБОРКА
+------
 
-where $GEMRB_GIT_PATH is the full path to the directory above the one this
-README resides in.  This script will create neccessary folders, check out and
-build a few of the neccessary libraries and copy and modify a few project files.
+Хост — Windows (Git Bash), Android SDK в C:/Android/Sdk, NDK 28.2.13676358, CMake 3.30.5.
+Рабочая папка C:/dev/gemrb-android-work (пути зашиты в скриптах).
 
-After the completion of the script, you can change into the build directory
-with:
+1. Зависимости (SDL2 2.32.10, OpenAL Soft 1.24.3, ogg, vorbis, libpng, FreeType) и
+   Python 3.14.10 aarch64-linux-android с python.org — в C:/dev/gemrb-android-work/src:
+     bash scripts/build-deps.sh
+2. GNU libiconv 1.19 (iconv в bionic не знает ISO-8859-1/CP1251), собирается в WSL:
+     wsl.exe -d Ubuntu -- bash /mnt/c/dev/gemrb/platforms/android/scripts/build-iconv-wsl.sh
+3. GemRB одной libmain.so (STATIC_LINK, все плагины внутри):
+     bash scripts/build-gemrb.sh configure
+4. APK (assets: Python stdlib, GUIScripts/override/unhardcoded, игра):
+     cd project
+     ./gradlew.bat assembleDebug "-Pgemrb.gameData=C:/games/Icewind Dale 2 (ReBuild)"
 
-  cd build/gemrb
+Без -Pgemrb.gameData собирается APK только с движком.
 
-and subsequently compile the remaining libraries and GemRB itsself with:
+УСТРОЙСТВО APK
+--------------
 
-  ndk-build
-
-for a stripped build or
-
-  ndk-build NDK_DEBUG=1
-
-if you want a debuggable build.
-
-When the compilation concluded successfully, you can package the apk with:
-
-  ant debug
-
-You can supply the additional argument "install" to ant to directly install the
-resulting apk to a device connected to the computer which builds it, i.e:
-
-  ant debug install
-
-NOTE: To use this command, you HAVE to have USB-Debugging enabled on your
-Android device.
-
-If everything ran without any errors you should find a file named
-"SDLActivity-debug.apk" in build/gemrb/bin below the folder this README resides
-in. If you ran ant with the "install" argument, you can directly run GemRB from
-your devices' main menu. If you didn't, you can copy the apk file to your device
-with
-
-  adb push bin/SDLActivity-debug.apk /sdcard/
-
-assuming you are still in build/gemrb.
-
----------------------
-Configuring your game
----------------------
-
-You will have to install the widescreen mod for your game.
-Depending on the version of Android on your device, you have to adjust the
-height by 48 pixels, seeing as the home bar takes up space on the screen.
-
-NOTE: Due to performance issues, it is recommended to chose a resolution that
-keeps the aspect ratio of your screen but does not equal your native resolution.
-
------------------
-Configuring GemRB
------------------
-
-The app will most likely not start your game on the first start.
-This is because the supplied config file does not know about the location of
-your game data. You will need to run the following command to retrieve the config
-file:
-
-  adb pull /sdcard/Android/data/net.sourceforge.gemrb/files/.GemRB/GemRB.cfg
-
-and edit it with your preferred text editor. Pay attention to the comments in
-the file, the entries you need to change are:
-
-  - GamePath
-  - CD1 to CD5 (only if not all data is found - you have a blue screen instead of terrain)
-  - CachePath
-
-After you adjust these paths, you have to copy the file back to the correct
-location on your device:
-
-  adb push GemRB.cfg /sdcard/Android/data/net.sourceforge.gemrb/files/.GemRB/GemRB.cfg
-
-Assuming you followed all these steps correctly, you should be able to run the
-app from your device's main menu and the game should start correctly.
-
+- SetupActivity распаковывает assets по bundle.manifest: Python — во внутреннюю память
+  (из /storage/emulated нельзя загружать .so), игру и данные GemRB — в Android/data/<пакет>,
+  и пишет GemRB.cfg (GameType, пути, Encoding по умолчанию, TouchInput, MouseFeedback,
+  SDLRenderDriver).
+- GameActivity (SDLActivity) задаёт PYTHONHOME, только альбомную ориентацию и
+  SDL_RENDER_DRIVER из GemRB.cfg, передаёт GemRB "-c <GemRB.cfg>".

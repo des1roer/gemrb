@@ -11,6 +11,9 @@ namespace GemRB {
 
 class GEM_EXPORT AndroidLogger : public Logger::LogWriter {
 public:
+	explicit AndroidLogger(LogLevel level)
+		: Logger::LogWriter(level) {}
+
 	void WriteLogMessage(const Logger::LogMessage& msg) override;
 };
 
