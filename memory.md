@@ -95,3 +95,8 @@
   волш./чародей +cmbtcst, мошенник +thief_s, варвар/боец/монах/паладин +fgtr_a, следопыт +rng_1,
   клерик +clerc_p, друид +druid_a, бард +bardsng; включает GS_PARTYAI. Game.py залит на планшет adb push;
   APK пересобран (не установлен — у пользователя несохранённая игра). На устройстве ещё не проверено.
+- 2026-11-28 23:50 — PR в upstream: https://github.com/gemrb/gemrb/pull/2580 (ветка форка `touch-input-fixes`
+  от upstream/master): только исправления движка и тач-ввода (MXSPLBON assert, actionTimer, edge-scroll при
+  touch, OpenAL frame trim, hover на тап, порог drag, GetTouchFingers → логические координаты). Чит, перевод,
+  автоназначение ИИ и Android-проект остаются только в master форка. В описании PR — строка об ИИ-ассистенте
+  (шаблон upstream просит), без подписи Claude.
