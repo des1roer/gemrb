@@ -73,3 +73,25 @@
   срабатывания 500-мс таймера долгого нажатия перезаписывало actionTimer, старый таймер оставался. Теперь
   StartActionTimer сначала ClearActionTimer(), обработчик без assert. Курсор на тач-экране скрыт
   (`MouseFeedback=1`, по совету GemRB.cfg.sample). Установлено на планшет 20:32, не проверено.
+- 2026-11-28 22:55 — APK с чистой GOG-версией (`C:\games\iwd2`, русская, только DDrawFix):
+  `C:\dev\gemrb-android-work\out\IWD2-GOG-GemRB-0.9.5-1-arm64-v8a.apk` (1,49 ГБ), отдельный пакет
+  `com.des1roer.gemrb.iwd2gog` / «Icewind Dale 2 GOG (GemRB)», чтобы файлы ReBuild/IWD2EE не смешались.
+  Gradle: свойства `gemrb.appId`, `gemrb.appLabel`; исключения без учёта регистра + GOG-мусор.
+  Команда: `./gradlew.bat clean assembleDebug "-Pgemrb.gameData=C:/games/iwd2" "-Pgemrb.appId=com.des1roer.gemrb.iwd2gog" "-Pgemrb.appLabel=Icewind Dale 2 GOG (GemRB)"`
+  (clean обязателен при смене папки игры: на Windows cd2/CD2 дают Duplicate resources).
+  Установлен на POCO Pad, дошёл до главного меню (русский текст). Игровой процесс не проверен.
+- 2026-11-28 23:08 — тапы для перемещения не срабатывали: (1) любое дрожание пальца → SDL_FINGERMOTION →
+  GameControl::OnTouchGesture сразу ставил isSelectionRect → OnMouseUp делал MakeSelection вместо движения;
+  теперь рамка только после сдвига > mouseDragRadius от точки касания. (2) GetTouchFingers брал сырые
+  SDL_GetTouchFinger (доли окна), а события касаний SDL уже переводит в логическую область 4:3 → при первом
+  движении палец «прыгал» на ширину полосы; теперь SDL_RenderWindowToLogical. Установлено (iwd2gog), не проверено.
+- 2026-11-28 23:25 — главная причина «тап не перемещает»: у касания нет наведения, а курсор/актор под
+  указателем пересчитываются только при отрисовке (WillDraw→UpdateCursor, OnMouseOver). Быстрый тап
+  обрабатывался по старой позиции указателя (часто IE_CURSOR_BLOCKED у края) → OnMouseUp отбрасывал движение.
+  GameControl::HoverAtTouch() на касание и отпускание: screenMousePos + OnMouseOver + UpdateCursor.
+  ПРОВЕРЕНО на POCO Pad (adb tap, GOG-версия): отряд идёт в точку тапа, кнопка «Продолжить» в диалоге жмётся.
+- 2026-11-28 23:35 — ИИ по классу: `GUIScripts/iwd2/Game.py` AssignClassAI() при первом EnterGame кампании
+  (флаг GLOBAL GEMRB_CLASS_AI в сейве) ставит встроенные скрипты игры (SCRPDESC.2DA, папка Scripts):
+  волш./чародей +cmbtcst, мошенник +thief_s, варвар/боец/монах/паладин +fgtr_a, следопыт +rng_1,
+  клерик +clerc_p, друид +druid_a, бард +bardsng; включает GS_PARTYAI. Game.py залит на планшет adb push;
+  APK пересобран (не установлен — у пользователя несохранённая игра). На устройстве ещё не проверено.

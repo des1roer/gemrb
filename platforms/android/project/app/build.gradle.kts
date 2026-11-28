@@ -5,6 +5,10 @@ plugins {
 val work = providers.gradleProperty("gemrb.work").get()
 val gameData = providers.gradleProperty("gemrb.gameData").orNull?.takeIf { it.isNotBlank() }
 val gameType = providers.gradleProperty("gemrb.gameType").get()
+// Different game folders need different ids: unpacked files of one build would otherwise linger in the other's data
+val appId = providers.gradleProperty("gemrb.appId").orNull?.takeIf { it.isNotBlank() } ?: "com.des1roer.gemrb.$gameType"
+val appLabel = providers.gradleProperty("gemrb.appLabel").orNull?.takeIf { it.isNotBlank() }
+    ?: if (gameData != null) "Icewind Dale 2 (GemRB)" else "GemRB"
 val repo = rootProject.file("../../..")
 val sdlJava = "$work/src/SDL2-2.32.10/SDL2-2.32.10/android-project/app/src/main/java"
 val python = "$work/src/python-3.14.10-aarch64-linux-android/prefix"
@@ -19,13 +23,13 @@ android {
     ndkVersion = "28.2.13676358"
 
     defaultConfig {
-        applicationId = "com.des1roer.gemrb.$gameType"
+        applicationId = appId
         minSdk = 28
         targetSdk = 35
         versionCode = 1
         versionName = "0.9.5-1"
         ndk { abiFilters += "arm64-v8a" }
-        manifestPlaceholders["appLabel"] = if (gameData != null) "Icewind Dale 2 (GemRB)" else "GemRB"
+        manifestPlaceholders["appLabel"] = appLabel
         buildConfigField("String", "GAME_TYPE", "\"$gameType\"")
     }
 
@@ -66,10 +70,12 @@ val pythonStdlibExcludes = listOf(
     "pydoc_data/**", "site-packages/**", "**/*.gz",
 )
 
-// Windows-only parts of the PC release: the engine never reads them.
+// Windows-only parts of the PC release (ReBuild and GOG installs): the engine never reads them.
 val gameExcludes = listOf(
     "*.exe", "*.dll", "*.cmd", "*.db", "*.rar", "ddraw.ini", "manual/**", "uninstall/**", "shaders/**",
     "screenshots/**", "mpsave/**", "Original_DDraw*",
+    "goggame*", "goglog.ini", "*.ico", "*.pdf", "*.htm", "eula.txt", "weidu.log", "ddrawfix/**", "setup-ddrawfix*",
+    "unins*", "*.lnk", "webcache.zip",
 )
 
 val syncBundledAssets = tasks.register<Sync>("syncBundledAssets") {
@@ -86,6 +92,7 @@ val syncBundledAssets = tasks.register<Sync>("syncBundledAssets") {
         into("game") {
             from(gameData)
             exclude(gameExcludes)
+            isCaseSensitive = false
         }
     }
     doLast {
