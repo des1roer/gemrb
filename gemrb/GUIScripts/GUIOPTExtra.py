@@ -11,6 +11,7 @@ import GemRB
 import GameCheck
 import GUIOPTControls
 from GUIDefines import *
+from Localization import T
 
 ScreenW = GemRB.GetSystemVariable (SV_WIDTH)
 ScreenH = GemRB.GetSystemVariable (SV_HEIGHT)
@@ -33,19 +34,19 @@ def OpenGemRBOptionsWindow ():
 	Window = GemRB.LoadWindow (4 if GameCheck.IsPST () else 5, "GUIOPT")
 	Button1 = Window.GetControl (0)
 	Button1.OnPress (OpenGUIEnhancementsWindow)
-	Button1.SetText ("Enhancements")
+	Button1.SetText (T ("Enhancements"))
 	Button1.MakeDefault ()
 
 	Button2 = Window.GetControl (1)
 	Button2.OnPress (OpenINIConfigWindow)
-	Button2.SetText ("Hidden options")
+	Button2.SetText (T ("Hidden options"))
 
 	Back = Window.GetControl (2)
 	Back.OnPress (Window.Close)
-	Back.SetText ("Back")
+	Back.SetText (T ("Back"))
 
 	TextArea = Window.GetControl (3)
-	TextArea.SetText ("Extra configuration windows and GemRB-only option setting.")
+	TextArea.SetText (T ("Extra configuration windows and GemRB-only option setting."))
 
 	Window.ShowModal (MODAL_SHADOW_GRAY)
 	return
@@ -61,7 +62,7 @@ def AddGemRBOptionsButton (window, frame, xOff, yOff, sprite, cycle = 0):
 	else:
 		if GameCheck.IsBG2 ():
 			extraOpts.SetFlags (IE_GUI_BUTTON_CAPS, OP_OR)
-		extraOpts.SetText ("GemRB options")
+		extraOpts.SetText (T ("GemRB options"))
 
 	if GameCheck.IsIWD1 () or GameCheck.IsIWD2 ():
 		extraOpts.SetSprites (sprite, cycle, 1, 2, 0, 3)
@@ -69,6 +70,15 @@ def AddGemRBOptionsButton (window, frame, xOff, yOff, sprite, cycle = 0):
 		extraOpts.SetSprites (sprite, cycle, 0, 1, 2, 3)
 
 	extraOpts.OnPress (OpenGemRBOptionsWindow)
+	return
+
+GOLD_CHEAT_AMOUNT = 100000
+
+def AddGoldCheatButton (window, frame, yOff, sprite, cycle = 0):
+	cheat = window.CreateButton (51, frame["x"], frame["y"] + yOff, frame["w"], frame["h"])
+	cheat.SetText (T ("+100 000 gold"))
+	cheat.SetSprites (sprite, cycle, 1, 2, 0, 3)
+	cheat.OnPress (lambda: GemRB.GameSetPartyGold (GOLD_CHEAT_AMOUNT, 1))
 	return
 
 def CloseConfigWindow ():
@@ -163,7 +173,7 @@ def PrepareINIKeyList ():
 	for desc in descs:
 		if not desc in coolKeysKeys:
 			continue
-		coolKeys[coolKeysKeys.index(desc)][3] = descs[desc]
+		coolKeys[coolKeysKeys.index(desc)][3] = T (descs[desc])
 	return coolKeys
 
 def GuessControlType (keyData):
@@ -195,7 +205,7 @@ def AddKeyControls (window, keyData, position, offset, introText):
 	labelBtn = window.CreateButton (firstID, position["x"], position["y"], labelW, 20)
 	GUIOPTControls.OptBuddyLabel (firstID, None, desc, introText)
 	labelBtn.SetFlags (IE_GUI_BUTTON_ALIGN_RIGHT, OP_OR)
-	labelBtn.SetText (key)
+	labelBtn.SetText (T (key))
 	btnFrame = labelBtn.GetFrame ()
 
 	if controlType == "none":
@@ -229,8 +239,8 @@ def OpenINIConfigWindow ():
 	# prepare a blank full-screen window
 	# make sure not to delete the scrollbar attached to the textarea!
 	iniFile = GemRB.GetSystemVariable (SV_INICONF)
-	title = "Detailed configuration from gem-" + iniFile
-	introText = "Here you can change various settings that may otherwise not be exposed in the options window. It's the same as editing the [color=0xff0000]gem-%s[/color] file directly.\n\nFirst some of the more interesting options are listed, then every other that appears in the file, except for the list of already seen movies. Some may require a restart to truly take effect." %(iniFile)
+	title = T ("Detailed configuration from gem-%s") % iniFile
+	introText = T ("Here you can change various settings that may otherwise not be exposed in the options window. It's the same as editing the [color=0xff0000]gem-%s[/color] file directly.\n\nFirst some of the more interesting options are listed, then every other that appears in the file, except for the list of already seen movies. Some may require a restart to truly take effect.") %(iniFile)
 	# keep the done and cancel buttons, title label, textarea and associated scrollbar (non-pst)
 	Window = PrepareBlankWindow (title, introText, [11, 14, 15, 16], [1, 16, 17])
 
@@ -295,6 +305,7 @@ def OpenGUIEnhancementsWindow ():
 		"Snap portrait window to top window",
 		""
 	]
+	title = [T (t) for t in title]
 
 	desc = [
 		"Here you can toggle various little improvements over the originals.",
@@ -307,13 +318,14 @@ def OpenGUIEnhancementsWindow ():
 		"When a top window like the inventory or store is opened, move the portrait window next to it for easier switching between party members.",
 		""
 	]
+	desc = [T (d) for d in desc]
 
 	Window = GemRB.LoadWindow (controlIDs["win"], "GUIOPT")
 	Window.AddAlias("SUB_WIN", 1)
 	Window.SetFlags (WF_BORDERLESS, OP_OR)
 
 	Title = Window.GetControl (-1 + 0x10000000)
-	titleText = "GemRB GUI enhancements"
+	titleText = T ("GemRB GUI enhancements")
 	if GameCheck.IsPST () or GameCheck.IsBG1():
 		titleText = titleText.upper()
 	Title.SetText (titleText)

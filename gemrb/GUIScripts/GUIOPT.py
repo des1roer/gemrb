@@ -90,6 +90,7 @@ def InitOptionsWindow (Window):
 	if GameCheck.IsIWD2 ():
 		frame = MoviesButton.GetFrame ()
 		GUIOPTExtra.AddGemRBOptionsButton (Window, frame, 0, 110, "GBTNLRG2")
+		GUIOPTExtra.AddGoldCheatButton (Window, frame, 110 + (frame["y"] - KeyboardButton.GetFrame ()["y"]), "GBTNLRG2")
 	elif GameCheck.IsBG2 ():
 		GUIOPTExtra.AddGemRBOptionsButton (Window, frame, 0, -40, "GUBOTC", 1)
 	elif GameCheck.IsAnyEE ():
